@@ -29,6 +29,7 @@ export function AssignToCompetitionsList() {
     loading,
     error,
     registrationStatus,
+    registrationStatusKnown,
     registrations: registrationDetails,
     checkingRegistration,
     refreshRegistrationStatus,
@@ -72,6 +73,10 @@ export function AssignToCompetitionsList() {
 
     if (isChecking) {
       return <Loader label="Kontrollerar registrering" size="sm" />;
+    }
+
+    if (!registrationStatusKnown[comp.id]) {
+      return <p className="text-xs text-muted-foreground">Anmälningsstatus kunde inte hämtas</p>;
     }
 
     if (isRegistered) {

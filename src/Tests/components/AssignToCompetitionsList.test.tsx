@@ -17,7 +17,11 @@ vi.mock("@/services/api", () => ({
   getMyRegistrations: getMyRegistrationsMock,
   withdrawRegistration: withdrawRegistrationMock,
 }));
-vi.mock("../../components/SessionSwitcher", () => ({ SessionSwitcher: () => null }));
+vi.mock("../../components/SessionSwitcher", () => ({
+  SessionSwitcher: ({ onSwitch }: { onSwitch: () => void }) => (
+    <button onClick={onSwitch}>Byt pass</button>
+  ),
+}));
 
 const localDate = (offsetDays = 0) => {
   const d = new Date();
@@ -153,5 +157,32 @@ describe("AssignToCompetitionsList approval refresh", () => {
     expect(getMyRegistrationsMock).toHaveBeenCalledTimes(2);
     expect(getCompetitionsMock).toHaveBeenCalledTimes(1);
     expect(screen.queryByText("⏳ Väntar på godkännande")).not.toBeInTheDocument();
+  });
+});
+
+describe("AssignToCompetitionsList when registrations fail to load", () => {
+  it("shows the status as unknown instead of the register form", async () => {
+    mockCompetition(localDate(3));
+    getMyRegistrationsMock.mockRejectedValue(new Error("Failed to fetch"));
+    renderList();
+    await advance();
+
+    expect(screen.getByText("Anmälningsstatus kunde inte hämtas")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Anmäl dig" })).not.toBeInTheDocument();
+  });
+
+  it("shows the register form once a later reload succeeds", async () => {
+    mockCompetition(localDate(3));
+    getMyRegistrationsMock.mockRejectedValueOnce(new Error("Failed to fetch"));
+    renderList();
+    await advance();
+    expect(screen.getByText("Anmälningsstatus kunde inte hämtas")).toBeInTheDocument();
+
+    getMyRegistrationsMock.mockResolvedValueOnce([]);
+    fireEvent.click(screen.getByRole("button", { name: "Byt pass" }));
+    await advance();
+
+    expect(screen.queryByText("Anmälningsstatus kunde inte hämtas")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Anmäl dig" })).toBeInTheDocument();
   });
 });

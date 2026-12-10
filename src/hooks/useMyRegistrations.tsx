@@ -17,6 +17,13 @@ export interface UseMyRegistrationsResult {
   registrations: RegistrationsByCompetition;
   /** True until the first response arrives. */
   loading: boolean;
+  /**
+   * False until a list has loaded: while loading, or when the first request
+   * failed. A later failed refetch keeps the previous list, so it stays true.
+   */
+  available: boolean;
+  /** When the list last loaded successfully (ms since epoch), 0 before that. */
+  updatedAt: number;
   error: string | null;
   refetch: () => Promise<void>;
 }
@@ -63,6 +70,8 @@ export function useMyRegistrations(): UseMyRegistrationsResult {
   return {
     registrations: query.data ?? NO_REGISTRATIONS,
     loading: query.isPending,
+    available: query.data !== undefined,
+    updatedAt: query.dataUpdatedAt,
     error: query.error ? getUserFriendlyError(query.error) : null,
     refetch: refetchRegistrations,
   };

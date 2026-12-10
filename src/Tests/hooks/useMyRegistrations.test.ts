@@ -57,9 +57,11 @@ describe("useMyRegistrations", () => {
     const { result } = renderHookWithQueryClient(() => useMyRegistrations());
     expect(result.current.loading).toBe(true);
     expect(result.current.registrations).toEqual({});
+    expect(result.current.available).toBe(false);
 
     await advance();
     expect(result.current.loading).toBe(false);
+    expect(result.current.available).toBe(true);
     expect(result.current.error).toBeNull();
     expect(result.current.registrations).toEqual({
       4: registration(4, true),
@@ -78,6 +80,26 @@ describe("useMyRegistrations", () => {
       "Kunde inte ansluta till servern. Kontrollera din internetanslutning."
     );
     expect(result.current.registrations).toEqual({});
+    expect(result.current.available).toBe(false);
+  });
+
+  it("keeps the last list available when a later refetch fails", async () => {
+    getMyRegistrationsMock.mockResolvedValueOnce([registration(4, true)]);
+    const { result } = renderHookWithQueryClient(() => useMyRegistrations());
+    await advance();
+    const loadedAt = result.current.updatedAt;
+    expect(loadedAt).toBeGreaterThan(0);
+
+    getMyRegistrationsMock.mockRejectedValueOnce(new Error("Failed to fetch"));
+    await act(() => result.current.refetch());
+    await advance();
+
+    expect(result.current.available).toBe(true);
+    expect(result.current.registrations).toEqual({ 4: registration(4, true) });
+    expect(result.current.updatedAt).toBe(loadedAt);
+    expect(result.current.error).toBe(
+      "Kunde inte ansluta till servern. Kontrollera din internetanslutning."
+    );
   });
 
   it("polls while a registration is pending today and stops once approved", async () => {
