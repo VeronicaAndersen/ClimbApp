@@ -14,19 +14,9 @@
  */
 import path from "node:path";
 import { defineConfig, devices } from "@playwright/test";
+import { API_PORT, API_URL, APP_PORT, APP_URL, e2eDatabaseUrl } from "./e2e/support/env";
 
-const API_PORT = 8080;
-const APP_PORT = 5173;
-const API_URL = `http://127.0.0.1:${API_PORT}`;
-// localhost, not 127.0.0.1: ClimbAPI's CORS allows http://localhost:5173.
-const APP_URL = `http://localhost:${APP_PORT}`;
-
-const databaseUrl = process.env.E2E_DATABASE_URL;
-if (!databaseUrl) {
-  throw new Error(
-    "Set E2E_DATABASE_URL to a migrated throwaway Postgres (see playwright.config.ts)."
-  );
-}
+const databaseUrl = e2eDatabaseUrl();
 
 const climbApiDir = path.resolve(import.meta.dirname, process.env.CLIMBAPI_DIR ?? "../ClimbAPI");
 
@@ -56,8 +46,10 @@ export default defineConfig({
         ARGON2_TIME_COST: "1",
         ARGON2_MEMORY_KIB: "8",
         ARGON2_PARALLELISM: "1",
-        // Every journey signs up from 127.0.0.1; the default 5/minute would 429.
+        // Every journey signs up and logs in from 127.0.0.1; the defaults
+        // (5 and 10 a minute) would answer 429 within one run.
         RATE_LIMIT_SIGNUP: "1000/minute",
+        RATE_LIMIT_LOGIN: "1000/minute",
       },
     },
     {
